@@ -1,5 +1,5 @@
 import http from 'node:http';
-import {timingSafeEqual} from 'node:crypto';
+
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
 let last=0, busy=false;
 http.createServer(async(req,res)=>{
@@ -10,10 +10,8 @@ res.setHeader('Access-Control-Allow-Methods','POST, GET, OPTIONS');
 if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}
 if(req.url==='/healthz')return send(res,200,{ok:true});
 if(req.url!='/detect'||req.method!=='POST')return send(res,404,{error:'Not found'});
-const key=process.env.GEMINI_API_KEY, token=process.env.DEMO_ACCESS_TOKEN;
-if(!key||!token)return send(res,503,{error:'Service not configured'});
-const a=Buffer.from(req.headers.authorization||''), b=Buffer.from('Bearer '+token);
-if(a.length!==b.length||!timingSafeEqual(a,b))return send(res,401,{error:'Unauthorized'});
+const key=process.env.GEMINI_API_KEY;
+if(!key)return send(res,503,{error:'Service not configured'});
 if(busy||Date.now()-last<3000)return send(res,429,{error:'Please wait'});
 busy=true;last=Date.now();
 try{let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1000000){send(res,413,{error:'Image too large'});return}chunks.push(chunk)}
